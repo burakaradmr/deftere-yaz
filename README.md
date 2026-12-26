@@ -1,67 +1,82 @@
 # Deftere Yaz
 
-Esnaf için veresiye defteri. Telefonda çalışır, hesap açmak ve internet gerekmez.
+Esnaf için veresiye defteri. "Mehmet abi 250 ekmek" yazıyorsun, kimin hesabına ne yazılacağını kendisi anlıyor. Telefonda durur, internetsiz çalışır, üyelik istemez.
 
-https://defter.burakkarademir.dev
+Denemek için: https://defter.burakkarademir.dev
 
-<p><img src="acik/resim/liste.webp" width="260" alt="Kişi listesi"> <img src="acik/resim/hesap.webp" width="260" alt="Bir müşterinin hesabı"></p>
+<p><img src="acik/resim/liste.webp" width="270" alt="Kişi listesi: toplam alacak, sözünün günü gelenler ve diğer müşteriler"> <img src="acik/resim/hesap.webp" width="270" alt="Bir müşterinin hesabı: borcu, verdiği söz ve satırları"></p>
 
-Tek satır yazılır ya da söylenir, uygulama kimin hesabına ne yazılacağını kendisi anlar:
+## Nasıl yazılır
 
-| Yazılan | Deftere geçen |
+| Sen yazarsın | Deftere geçen |
 |---|---|
 | Mehmet abi 250 ekmek | Mehmet Abi, ekmek, 250 aldı |
 | ayse teyze 500 odedi | Ayşe Teyze, 500 verdi |
 | Ali 3 çuval yem 2.400 | Ali, 3 çuval yem, 2.400 aldı |
 | Ali iki bin beş yüz yem | Ali, yem, 2.500 aldı |
-| Ali dün 80 ekmek | Ali, dünün tarihiyle 80 aldı |
-| Ali cuma verecek | Ali'nin sözü cumaya yazılır, günü gelince listede çıkar |
-| Ali hesabı kapattı | kalan borcun tamamı ödendi |
+| Ali dün 80 ekmek | dünün tarihiyle 80 aldı |
+| Ali cuma verecek | cuma günü Ali listenin başında |
+| Ali hesabı kapattı | kalan borcun hepsi ödendi |
 | Ali 0532 111 22 33 | Ali'nin telefonu kaydedilir |
 
-Anladığını yazmadan önce defter satırı olarak gösterir. Aynı adda iki kişi varsa sorar, tutar yoksa yazmaz.
+Yazmadan önce ne anladığını gösterir. Aynı adda iki kişi varsa sorar, tutar yoksa yazmaz.
 
-## Kurallar
+Ayrıştırma için yapay zeka modeli ya da dış servis yok. Kurallar [acik/src/ayristir.js](acik/src/ayristir.js) içinde, örnekleri de [test/ayristir.test.js](test/ayristir.test.js) içinde.
 
-- Satır silinmez, üstü çizilir. Çizilen satır görünür ama hesaba girmez.
-- Tutarlar kuruş olarak tam sayı tutulur.
-- Ödeme en eski borçtan düşer, "kaç gündür açık" buna göre hesaplanır.
-- WhatsApp düğmesi yalnız mesajı hazırlar, gönderen sensin.
+## Neler var
 
-## Veri
+- Müşterinin hesabını WhatsApp'tan göndermek için hazır mesaj. Gönder tuşuna sen basarsın.
+- Söz tarihi. Günü gelen en üste çıkar.
+- Yanlış satır silinmez, üstü çizilir.
+- Dört haneli şifre.
+- Parolalı yedek ve Excel için CSV.
+- İsim arama, borca ve süreye göre sıralama.
 
-Defter yalnız cihazda, tarayıcının IndexedDB alanında durur. Sunucuya hiçbir kayıt gitmez. Telefon bozulursa defter de gider, bu yüzden yedek dosyası alınır; yedek başka telefonda yüklenince iki defter birleşir. Yedeğe parola konabilir (PBKDF2 ve AES-GCM, tarayıcının WebCrypto'su).
+## Çalıştır
 
-Dört haneli şifre ekranı kapatır, veriyi cihaz içinde şifrelemez. Şifre unutulursa defter silinip yedekten yüklenir.
+Node.js 22 veya üstü. Kurulacak bağımlılık yok.
 
-iPhone ana ekrana eklenmeyen sitenin verisini 7 gün açılmazsa silebilir, uygulama bunu baştan söyler. Sesle yazmada sesi yazıya tarayıcının kendi servisi çevirir ve sesi Google ya da Apple'a gönderebilir.
+```sh
+git clone https://github.com/burakaradmr/deftere-yaz.git
+cd deftere-yaz
+npm start
+```
 
-## Klasörler
+Sonra http://127.0.0.1:8177 adresini aç. Ana ekrana ekleme, internetsiz açılış, mikrofon, şifre ve parolalı yedek HTTPS ya da localhost ister.
 
-- `acik/` yayındaki dosyalar: tanıtım sayfası, `defter/` uygulama, `src/` ortak kod
-- `sunucu.mjs` yalnız `acik/` klasörünü verir, çevrimdışı kopyanın sürümünü dosyaların özetinden üretir
-- `test/` birim denemeleri, `tarayici.mjs` uçtan uca deneme, `cek.mjs` ve `resim.mjs` ekran görüntüsü ve ikon üretimi
+## Test
 
-## Çalıştırma
+```sh
+npm test
+```
 
-Node 22 ya da üstü yeter, bağımlılık yok.
+32 birim testi: ayrıştırıcı, hesap, yedek, şifre, sunucu.
 
-    npm start        # http://127.0.0.1:8177
-    npm test
+Gerçek tarayıcıda uçtan uca deneme için playwright-core gerekir:
 
-Tarayıcı denemesi için playwright-core gerekir:
+```sh
+PLAYWRIGHT=/yol/playwright-core TARAYICI=/yol/chrome node test/tarayici.mjs chromium 390
+```
 
-    PLAYWRIGHT=/yol/playwright-core TARAYICI=/yol/chrome node test/tarayici.mjs chromium 390
+Son sürümde Chromium'da telefon ve masaüstü genişliğinde, WebKit'te telefon genişliğinde geçti.
 
-Ana ekrana ekleme, çevrimdışı açılış, mikrofon, şifre ve parolalı yedek HTTPS ister.
+## Bilmen gerekenler
 
-## Yayın
+- Gerçek bir telefonda ve sesli yazmayla henüz denemedim.
+- Defter yalnız cihazda durur. Telefon bozulursa ve yedek yoksa gider.
+- Şifre ekranı kapatır ama veriyi cihazın içinde şifrelemez. Unutursan defter silinip yedekten yüklenir.
+- iPhone, ana ekrana eklenmeyen sitenin verisini 7 gün açılmazsa silebilir. Uygulama bunu baştan söyler.
+- Sesle yazmada sesi tarayıcının kendi servisi yazıya çevirir, ses Google ya da Apple'a gidebilir.
+- Aynı kişi iki telefonda ayrı ayrı açılırsa, defterler birleşince iki kişi olarak kalır.
+- Müşterinin adı, telefonu ve borcu kişisel veridir. Ticari kullanımdan önce bir hukukçuya sor.
 
-`./yayinla.sh` testleri çalıştırır, son commit'i `~/.local/share/deftere-yaz/` altına kopyalar ve `deftere-yaz` kullanıcı servisini yeniden başlatır. Önceki sürüm `onceki` bağlantısında kalır.
+## Dosyalar
 
-## Bilinen eksikler
+| Yol | İçinde ne var |
+|---|---|
+| [acik/](acik) | yayındaki her şey: tanıtım sayfası, `defter/` uygulaması, `src/` ortak kod |
+| [sunucu.mjs](sunucu.mjs) | yalnız `acik/` klasörünü veren küçük sunucu |
+| [test/](test) | testler, ekran görüntüsü ve ikon üretimi |
+| [yayinla.sh](yayinla.sh) | kendi sunucumda son commit'i yayına alan betik |
 
-- Aynı kişi iki telefonda ayrı ayrı açılıp defterler birleştirilirse iki kişi olarak kalır.
-- Müşteri bilgisi kişisel veridir. Satılacaksa aydınlatma metni ve sorumluluk konusu bir hukukçuya sorulmalı.
-
-Yazı tipleri: Atkinson Hyperlegible Next, Figtree ve Inter (yalnız ₺). Üçü de SIL Open Font License, metinleri `acik/font/` içinde.
+Yazı tipleri Atkinson Hyperlegible Next, Figtree ve Inter. Üçü de SIL Open Font License, metinleri [acik/font/](acik/font) içinde.
