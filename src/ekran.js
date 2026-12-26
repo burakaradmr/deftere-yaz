@@ -265,7 +265,7 @@ const hareketsiz = () => matchMedia("(prefers-reduced-motion: reduce)").matches
 // ---------- sesle yazma ----------
 
 const Taniyici = window.SpeechRecognition ?? window.webkitSpeechRecognition
-if (Taniyici) {
+if (Taniyici && isSecureContext) { // mikrofon yalnız HTTPS'te açılır
   $("mik").hidden = false
   let dinleyen = null
   const birak = () => { dinleyen = null; $("mik").classList.remove("dinliyor"); $("mik").setAttribute("aria-label", "Söyleyerek yaz"); yerYaz() }
