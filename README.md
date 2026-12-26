@@ -2,6 +2,10 @@
 
 Esnaf için veresiye defteri. Telefonda çalışır, hesap açmak ve internet gerekmez.
 
+https://defter.burakkarademir.dev
+
+<p><img src="acik/resim/liste.webp" width="260" alt="Kişi listesi"> <img src="acik/resim/hesap.webp" width="260" alt="Bir müşterinin hesabı"></p>
+
 Tek satır yazılır ya da söylenir, uygulama kimin hesabına ne yazılacağını kendisi anlar:
 
 | Yazılan | Deftere geçen |
