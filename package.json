@@ -1,0 +1,12 @@
+{
+  "name": "deftere-yaz",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Esnaf için internetsiz çalışan veresiye defteri",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node sunucu.mjs",
+    "test": "node --test test/*.test.js"
+  }
+}
