@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Deftere Yaz</title>
+  <meta name="description" content="Esnaf için internetsiz çalışan veresiye defteri.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#103a2a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Deftere Yaz">
+  <link rel="manifest" href="/defter/manifest.webmanifest">
+  <link rel="icon" href="/ikon/ikon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/ikon/180.png">
+  <link rel="preload" href="/font/AtkinsonHyperlegibleNext.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/font/Figtree.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/temel.css">
+  <link rel="stylesheet" href="/defter/uygulama.css">
+  <script type="module" src="/src/ekran.js"></script>
+</head>
+<body>
+  <main class="defter" id="defter">
+    <section class="sayfa" id="liste" aria-label="Defterdeki kişiler">
+      <header class="bant">
+        <div class="bant__ust">
+          <h1><button type="button" id="dukkan"></button></h1>
+          <button type="button" class="yuvarlak" id="ayar-ac" aria-label="Ayarlar ve yedek"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg></button>
+        </div>
+        <p id="toplam"></p>
+      </header>
+      <div class="arac" id="arac" hidden>
+        <label class="ara"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4 4"/></svg><input id="ara" type="search" placeholder="İsim ara" aria-label="İsim ara" enterkeyhint="search" autocomplete="off" spellcheck="false"></label>
+        <label class="sec"><select id="sira" aria-label="Sıralama"><option value="son">Son yazılan</option><option value="cok">Borcu çok</option><option value="eski">Borcu eski</option><option value="ad">Ada göre</option></select><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></label>
+      </div>
+      <ol id="kisiler"></ol>
+    </section>
+    <section class="sayfa" id="hesap" aria-label="Kişinin hesabı"></section>
+  </main>
+
+  <form class="kalem" id="kalem" autocomplete="off">
+    <div class="haber" id="haber" role="status" hidden></div>
+    <div class="onizleme" id="onizleme" aria-live="polite" hidden></div>
+    <div class="kalem__satir">
+      <div class="kalem__alan">
+        <input id="satir" type="text" enterkeyhint="done" autocapitalize="sentences" spellcheck="false" maxlength="200" aria-label="Deftere yazılacak satır">
+        <button type="button" class="mik" id="mik" aria-label="Söyleyerek yaz" hidden><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg></button>
+      </div>
+      <button type="submit" class="dugme yaz" id="yaz">Yaz</button>
+    </div>
+  </form>
+
+  <section class="kilit" id="kilit" aria-label="Şifre" hidden></section>
+  <dialog id="pencere"></dialog>
+  <noscript><p class="nojs">Defterin açılması için JavaScript gerekli.</p></noscript>
+</body>
+</html>

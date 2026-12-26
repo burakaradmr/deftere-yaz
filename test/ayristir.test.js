@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { ayristir, eksik } from "../src/ayristir.js"
+import { ayristir, eksik } from "../acik/src/ayristir.js"
 
 const bugun = new Date(2026, 11, 26) // cumartesi
 const kisiler = ["Mehmet Abi", "Ayşe Teyze", "Ali", "Mehmet Usta", "Hüseyin Kaya", "Can"].map((ad, i) => ({ id: String(i), ad }))

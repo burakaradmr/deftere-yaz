@@ -26,9 +26,17 @@ Anladığını yazmadan önce defter satırı olarak gösterir. Aynı adda iki k
 
 ## Veri
 
-Defter yalnız cihazda, tarayıcının IndexedDB alanında durur. Sunucuya hiçbir kayıt gitmez. Telefon bozulursa defter de gider, bu yüzden yedek dosyası alınır; yedek başka telefonda yüklenince iki defter birleşir. iPhone ana ekrana eklenmeyen sitenin verisini 7 gün açılmazsa silebilir, uygulama bunu baştan söyler.
+Defter yalnız cihazda, tarayıcının IndexedDB alanında durur. Sunucuya hiçbir kayıt gitmez. Telefon bozulursa defter de gider, bu yüzden yedek dosyası alınır; yedek başka telefonda yüklenince iki defter birleşir. Yedeğe parola konabilir (PBKDF2 ve AES-GCM, tarayıcının WebCrypto'su).
 
-Sesle yazmada sesi yazıya tarayıcının kendi servisi çevirir ve sesi Google ya da Apple'a gönderebilir. İlk kullanımda bu da söylenir.
+Dört haneli şifre ekranı kapatır, veriyi cihaz içinde şifrelemez. Şifre unutulursa defter silinip yedekten yüklenir.
+
+iPhone ana ekrana eklenmeyen sitenin verisini 7 gün açılmazsa silebilir, uygulama bunu baştan söyler. Sesle yazmada sesi yazıya tarayıcının kendi servisi çevirir ve sesi Google ya da Apple'a gönderebilir.
+
+## Klasörler
+
+- `acik/` yayındaki dosyalar: tanıtım sayfası, `defter/` uygulama, `src/` ortak kod
+- `sunucu.mjs` yalnız `acik/` klasörünü verir, çevrimdışı kopyanın sürümünü dosyaların özetinden üretir
+- `test/` birim denemeleri, `tarayici.mjs` uçtan uca deneme, `cek.mjs` ve `resim.mjs` ekran görüntüsü ve ikon üretimi
 
 ## Çalıştırma
 
@@ -41,13 +49,15 @@ Tarayıcı denemesi için playwright-core gerekir:
 
     PLAYWRIGHT=/yol/playwright-core TARAYICI=/yol/chrome node test/tarayici.mjs chromium 390
 
-Ana ekrana ekleme, çevrimdışı açılış ve mikrofon HTTPS ister. Dosya değişince `sw.js` içindeki SURUM artırılır.
+Ana ekrana ekleme, çevrimdışı açılış, mikrofon, şifre ve parolalı yedek HTTPS ister.
+
+## Yayın
+
+`./yayinla.sh` testleri çalıştırır, son commit'i `~/.local/share/deftere-yaz/` altına kopyalar ve `deftere-yaz` kullanıcı servisini yeniden başlatır. Önceki sürüm `onceki` bağlantısında kalır.
 
 ## Bilinen eksikler
 
 - Aynı kişi iki telefonda ayrı ayrı açılıp defterler birleştirilirse iki kişi olarak kalır.
-- Uygulama kilidi yok; telefonu eline alan defteri görür.
-- Yedek dosyası şifresizdir.
 - Müşteri bilgisi kişisel veridir. Satılacaksa aydınlatma metni ve sorumluluk konusu bir hukukçuya sorulmalı.
 
-Yazı tipleri: Atkinson Hyperlegible Next ve Figtree, ikisi de SIL Open Font License.
+Yazı tipleri: Atkinson Hyperlegible Next, Figtree ve Inter (yalnız ₺). Üçü de SIL Open Font License, metinleri `acik/font/` içinde.

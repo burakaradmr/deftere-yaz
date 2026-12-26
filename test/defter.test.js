@@ -1,8 +1,8 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { bakiye, enEskiBorc, hesapla, toplamAlacak, birlestir, yedekOku, yedekYaz, csv } from "../src/defter.js"
-import { hesapMesaji, sozYaz, telefonOku, yasYaz } from "../src/metin.js"
-import { rakamOku, yaz } from "../src/para.js"
+import { bakiye, enEskiBorc, hesapla, toplamAlacak, birlestir, yedekOku, yedekYaz, csv } from "../acik/src/defter.js"
+import { hesapMesaji, sozYaz, telefonOku, yasYaz } from "../acik/src/metin.js"
+import { rakamOku, yaz } from "../acik/src/para.js"
 
 let n = 0
 const k = (tur, tutar, gun, x = {}) => ({ id: "k" + ++n, kisi: "a", tur, tutar, aciklama: "", gun, yazildi: ++n, cizildi: null, ...x })

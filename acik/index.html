@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deftere Yaz: esnaf için veresiye defteri</title>
+  <meta name="description" content="“Mehmet abi 250 ekmek” yaz, kimin hesabına ne yazılacağını defter anlasın. Hesap açmadan, telefonunda, internetsiz.">
+  <meta name="theme-color" content="#103a2a">
+  <link rel="canonical" href="https://defter.burakkarademir.dev/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="tr_TR">
+  <meta property="og:title" content="Deftere Yaz: esnaf için veresiye defteri">
+  <meta property="og:description" content="Tek satır yaz, hesabı defter tutsun. Telefonunda durur, internetsiz çalışır.">
+  <meta property="og:url" content="https://defter.burakkarademir.dev/">
+  <meta property="og:image" content="https://defter.burakkarademir.dev/resim/paylas.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/ikon/ikon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/ikon/180.png">
+  <link rel="preload" href="/font/AtkinsonHyperlegibleNext.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/temel.css">
+  <link rel="stylesheet" href="/tanitim.css">
+  <script type="module" src="/tanitim.js"></script>
+</head>
+<body>
+  <div class="acilis">
+    <header class="ust orta">
+      <a class="marka" href="/"><img src="/ikon/ikon.svg" alt="" width="40" height="40">Deftere Yaz</a>
+      <a class="dugme dugme--beyaz" href="/defter/">Defteri aç</a>
+    </header>
+    <div class="giris orta">
+      <div class="giris__yazi">
+        <h1>Veresiyeyi tek satırda yaz.</h1>
+        <p>“Mehmet abi 250 ekmek” yazman yeter. Kimin hesabına ne yazılacağını defter kendisi anlar. Hesap açmak yok, internet şart değil.</p>
+        <a class="dugme dugme--beyaz dugme--iri" href="/defter/">Kendi defterini aç</a>
+      </div>
+      <section class="deneme" id="deneme" aria-label="Deneme defteri">
+        <ol id="d-satirlar">
+          <li><span><b>Zeynep Abla</b>Süt, peynir</span><span class="d-aldi">320</span><span></span></li>
+          <li><span><b>Selim Berber</b>Havlu</span><span class="d-aldi">275</span><span></span></li>
+          <li><span><b>Hüseyin Kaya</b>2 çuval yem</span><span class="d-aldi">1.850</span><span></span></li>
+          <li><span><b>Ayşe Teyze</b>Süt, yumurta</span><span class="d-aldi">85</span><span></span></li>
+          <li><span><b>Hüseyin Kaya</b>Ödeme</span><span></span><span class="d-verdi">1.000</span></li>
+        </ol>
+        <form id="d-kalem" autocomplete="off">
+          <p id="d-anlasilan" aria-live="polite">Aşağıya bir satır yaz, defterin ne anladığını gör.</p>
+          <div class="d-satir"><input id="d-yazi" type="text" maxlength="120" enterkeyhint="done" spellcheck="false" placeholder="Mehmet abi 250 ekmek" aria-label="Deneme satırı"><button class="dugme" type="submit">Yaz</button></div>
+          <div class="d-ornek" id="d-ornek"><button type="button">Mehmet abi 250 ekmek</button><button type="button">Ayşe teyze 85 ödedi</button><button type="button">Hüseyin kaya cuma verecek</button></div>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <main>
+    <section class="anlar orta">
+      <h2>Nasıl söylüyorsan öyle yaz</h2>
+      <p class="giris-not">Yazmadan önce ne anladığını gösterir. İki Mehmet varsa hangisi olduğunu sorar, tutar yoksa yazmaz.</p>
+      <table>
+        <thead><tr><th scope="col">Sen yazarsın</th><th scope="col">Deftere geçer</th></tr></thead>
+        <tbody>
+          <tr><td>Ali 3 çuval yem 2.400</td><td>Ali, 3 çuval yem, 2.400 ₺ aldı</td></tr>
+          <tr><td>ayse teyze 500 odedi</td><td>Ayşe Teyze, 500 ₺ verdi</td></tr>
+          <tr><td>Ali iki bin beş yüz yem</td><td>Ali, yem, 2.500 ₺ aldı</td></tr>
+          <tr><td>Ali dün 80 ekmek</td><td>Dünün tarihiyle 80 ₺ aldı</td></tr>
+          <tr><td>Ali hesabı kapattı</td><td>Kalan borcun hepsi ödendi</td></tr>
+          <tr><td>Ali 0532 111 22 33</td><td>Ali’nin telefonu kaydedildi</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="anlat orta">
+      <div>
+        <h2>Söz veren günü gelince en üstte</h2>
+        <p>“Osman cuma verecek” yaz. Cuma günü defteri açtığında Osman listenin başında durur.</p>
+        <p>Kimin borcu kaç gündür açık, kimin borcu en çok, tek dokunuşla sıralanır. Kalabalık defterde isim ararsın.</p>
+      </div>
+      <img src="/resim/liste.webp" width="390" height="700" alt="Defterin kişi listesi: üstte toplam alacak, altında sözünün günü gelen Kahveci Osman ve diğer müşteriler." loading="lazy">
+    </section>
+
+    <section class="anlat anlat--ters orta">
+      <div>
+        <h2>Hesabı WhatsApp’tan gönder</h2>
+        <p>Müşterinin hesabı kibar bir mesaj olarak hazırlanır. Gönder tuşuna sen basarsın, defter kendi kendine kimseye mesaj atmaz.</p>
+        <blockquote>Merhaba Mehmet Usta, Çınar Market defterinde hesabınız 1.375,50 ₺.</blockquote>
+        <p>Yanlış yazdığın satır silinmez, üstü çizilir. Müşteriyle hesaplaşırken ne olduğu ortadadır.</p>
+      </div>
+      <img src="/resim/hesap.webp" width="390" height="700" alt="Mehmet Usta’nın hesabı: 1.375,50 lira borç, altında tarih tarih aldıkları ve verdiği." loading="lazy">
+    </section>
+
+    <section class="sende">
+      <div class="orta">
+        <h2>Defter sende durur</h2>
+        <ul>
+          <li><b>Bize gelmez.</b> Müşterilerin ve borçları yalnız senin telefonunda durur, hiçbir sunucuya gönderilmez.</li>
+          <li><b>Şifre koyabilirsin.</b> Telefonu eline alan defteri göremez.</li>
+          <li><b>Yedeğini sen saklarsın.</b> İstersen parolalı bir dosya olarak alırsın, yeni telefonda yüklersin.</li>
+          <li><b>Telefon bozulursa defter de gider.</b> Bu yüzden arada yedek al, unutursan defter hatırlatır.</li>
+        </ul>
+        <a href="/gizlilik">Gizliliğin tamamını oku</a>
+      </div>
+    </section>
+
+    <section class="kur orta">
+      <h2>Telefonuna kur</h2>
+      <p class="giris-not">Mağazadan indirmek yok. Bir kez kurunca internetsiz de açılır.</p>
+      <div class="kur__iki">
+        <div><h3>Android</h3><ol><li>Defteri Chrome’da aç.</li><li>İlk satırını yaz.</li><li>Üstte çıkan “Kur” düğmesine dokun. Çıkmazsa Chrome menüsünden “Ana ekrana ekle”yi seç.</li></ol></div>
+        <div><h3>iPhone</h3><ol><li>Defteri Safari’de aç.</li><li>Paylaş düğmesinden “Ana Ekrana Ekle”yi seç.</li><li>Bundan sonra defteri ana ekrandan aç. Safari’de yazılan satırlar oraya geçmez.</li></ol></div>
+      </div>
+      <a class="dugme dugme--iri" href="/defter/">Kendi defterini aç</a>
+    </section>
+  </main>
+
+  <footer class="alt-bilgi orta"><span>Deftere Yaz</span><a href="/gizlilik">Gizlilik</a><a href="https://burakkarademir.dev">Burak Karademir</a></footer>
+</body>
+</html>

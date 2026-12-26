@@ -1,26 +1,17 @@
 import { ayristir, eksik, duz } from "./ayristir.js"
 import * as depo from "./depo.js"
 import { bakiye, birlestir, csv, gunu, hesapla, SIRALAR, sirala, toplamAlacak, yedekOku, yedekYaz } from "./defter.js"
-import { gunKisa, gunYaz, hesapMesaji, sozYaz, telefonOku, whatsapp, yasYaz } from "./metin.js"
+import { $, buyukTutar, el, ikon } from "./dom.js"
+import { hataSil, sifreSor } from "./kilit.js"
+import { gunYaz, hesapMesaji, sozYaz, telefonOku, whatsapp, yasYaz } from "./metin.js"
 import { tl, yaz } from "./para.js"
+import { coz as sifreCoz, kilitUyar, kilitYap, sifrele, sifreliMi, sifreVar } from "./sifre.js"
 
-const $ = (id) => document.getElementById(id)
-let d = { kisiler: [], kayitlar: [], ad: "", yedek: null }
+let d = { kisiler: [], kayitlar: [], ad: "", yedek: null, kilit: null }
 let sira = localStorage.getItem("sira") in SIRALAR ? localStorage.getItem("sira") : "son"
-let yeniSatir = null // az önce yazılan; ekranda yazılır gibi belirir
-
-// Metin her yerde textContent ile basılır, kullanıcı yazısı HTML olarak yorumlanmaz.
-function el(ad, oz = {}, ...cocuk) {
-  const e = document.createElement(ad)
-  for (const [k, v] of Object.entries(oz)) {
-    if (v === false || v === null || v === undefined) continue
-    if (k.startsWith("on")) e.addEventListener(k.slice(2), v)
-    else if (k === "class") e.className = v
-    else e.setAttribute(k, v === true ? "" : v)
-  }
-  e.append(...cocuk.flat().filter((c) => c !== null && c !== undefined && c !== false))
-  return e
-}
+let yeniSatir = null // az önce yazılan; ekranda kısa süre yeşil kalır
+let kilitli = false // kilitliyken ekrana defterden hiçbir şey basılmaz
+const genis = () => matchMedia("(min-width: 900px)").matches
 
 const kisiBul = (id) => d.kisiler.find((k) => k.id === id)
 const kayitlari = (id) => d.kayitlar.filter((k) => k.kisi === id)
@@ -70,24 +61,18 @@ function haber(yazi, { geri = null, hata = false } = {}) {
 // ---------- liste ----------
 
 function ciz() {
-  const bugun = gunu(new Date())
-  const ozet = hesapla(d.kisiler, d.kayitlar, bugun).sort(SIRALAR[sira])
+  if (kilitli) return
+  const ozet = hesapla(d.kisiler, d.kayitlar, gunu(new Date())).sort(SIRALAR[sira])
   const acik = acikKisi()
   document.body.dataset.sayfa = acik ? "hesap" : "liste"
-  $("dukkan").textContent = d.ad || "Dükkânının adını yaz"
-  $("dukkan").classList.toggle("bos", !d.ad)
-  const alacak = toplamAlacak(ozet)
-  $("toplam").replaceChildren(el("b", {}, tl(alacak)), " alacağın var")
+  $("dukkan").replaceChildren(el("span", {}, d.ad || "Dükkânının adını yaz"), d.ad ? "" : ikon("kalem"))
+  const alacak = toplamAlacak(ozet), borclu = ozet.filter((o) => o.bakiye > 0).length
+  $("toplam").replaceChildren(tutarBuyuk(alacak), borclu ? `${borclu} kişiden alacağın var` : d.kisiler.length ? "Kimseden alacağın yok" : "Defterin boş")
   document.title = acik ? `${acik.ad}, Deftere Yaz` : "Deftere Yaz"
 
-  $("sirala").hidden = d.kisiler.length === 0
+  $("arac").hidden = d.kisiler.length < 2
   $("sira").value = sira
-  const gecen = ozet.filter((o) => o.soz && o.soz.kalan <= 0)
-  $("uyari").hidden = !gecen.length
-  $("uyari").textContent = `${gecen.length} kişinin sözü geldi`
-
-  $("liste").style.setProperty("--sayi", genislik(ozet.map((o) => kalanYaz(o.bakiye)), matchMedia("(min-width: 900px)").matches ? [138, 11.6, 48] : [104, 11.6, 34]))
-  $("kisiler").replaceChildren(...(ozet.length ? ozet.map((o) => kisiSatiri(o, acik)) : ilkSayfa()))
+  listeCiz(ozet, acik)
   hesapCiz(acik, ozet.find((o) => o.kisi === acik))
   seritler()
   yerYaz()
@@ -95,63 +80,80 @@ function ciz() {
   yeniSatir = null
 }
 
+function listeCiz(ozet, acik) {
+  if (!ozet.length) return $("kisiler").replaceChildren(ilkSayfa())
+  const aranan = duz($("ara").value.trim())
+  if (aranan) {
+    const bulunan = ozet.filter((o) => duz(o.kisi.ad).includes(aranan) || o.kisi.telefon?.includes(aranan.replace(/^0/, "")))
+    return $("kisiler").replaceChildren(...(bulunan.length ? bulunan.map((o) => kisiSatiri(o, acik)) : [el("li", { class: "yok" }, "Defterde bu adda kimse yok.")]))
+  }
+  // Sözünün günü gelenler, sıralama ne olursa olsun en üstte durur.
+  const gelen = ozet.filter((o) => o.soz?.kalan <= 0).sort((a, b) => a.soz.kalan - b.soz.kalan)
+  const kalan = ozet.filter((o) => !gelen.includes(o))
+  const baslik = (m) => el("li", { class: "baslik" }, m)
+  $("kisiler").replaceChildren(...(gelen.length ? [baslik("Sözünün günü gelenler"), ...gelen.map((o) => kisiSatiri(o, acik)), kalan.length ? baslik("Diğerleri") : ""] : []), ...kalan.map((o) => kisiSatiri(o, acik)))
+}
+
 function kisiSatiri(o, acik) {
-  const alt = o.soz ? sozYaz(o.soz) : o.bakiye > 0 ? yasYaz(o.yas) : o.bakiye < 0 ? "alacağı var" : o.bos ? "henüz satırı yok" : "hesabı kapalı"
+  const alt = o.soz ? buyukBas(sozYaz(o.soz)) : o.bakiye > 0 ? buyukBas(yasYaz(o.yas)) : o.bakiye < 0 ? "Fazla ödemiş, alacağı var" : o.bos ? "Henüz satırı yok" : "Hesabı kapalı"
   return el("li", { class: yeniSatir?.kisi === o.kisi.id ? "yazildi" : null },
     el("a", { href: `#kisi=${o.kisi.id}`, "aria-current": o.kisi === acik ? "true" : null },
       el("span", { class: "ad" }, o.kisi.ad),
       el("span", { class: `alt${o.soz && o.soz.kalan <= 0 ? " gecti" : ""}` }, alt),
-      el("span", { class: `tutar${o.bakiye <= 0 ? " sonuk" : ""}` }, kalanYaz(o.bakiye))))
+      el("span", { class: `tutar${o.bakiye <= 0 ? " sonuk" : ""}` }, o.bakiye ? kalanYaz(o.bakiye) : o.bos ? "" : "0")))
 }
 const kalanYaz = (b) => (b < 0 ? `−${yaz(-b)}` : yaz(b))
+const buyukBas = (m) => m.charAt(0).toLocaleUpperCase("tr") + m.slice(1)
+const tutarBuyuk = (kurus) => { const b = buyukTutar(kurus); if (yaz(kurus).length > 10) b.classList.add("buyuk--uzun"); return b }
 
 function ilkSayfa() {
-  const ornek = (m, a) => el("li", {}, el("button", { type: "button", onclick: () => { $("satir").value = m; $("satir").focus(); yorumla() } }, el("span", { class: "ad" }, m), el("span", { class: "alt" }, a)))
-  return [
-    el("li", { class: "bilgi" }, el("strong", {}, "Defter boş. Aşağıya ilk satırı yaz.")),
-    ornek("Mehmet abi 250 ekmek", "borç yazar"),
-    ornek("Mehmet abi 100 ödedi", "borcundan düşer"),
-    ornek("Mehmet abi cuma verecek", "sözünü hatırlatır")
-  ]
+  const ornek = (m, a) => el("button", { type: "button", class: "ornek", onclick: () => { $("satir").value = m; $("satir").focus(); yorumla() } }, el("span", {}, el("b", {}, m), a), ikon("ileri"))
+  return el("li", {},
+    el("div", { class: "ilk" }, el("h2", {}, "İlk satırını yaz"), el("p", {}, "Kimin, ne kadar, ne aldığını tek satırda yaz. Örneklerden birine dokunup deneyebilirsin.")),
+    ornek("Mehmet abi 250 ekmek", "Borç yazar"),
+    ornek("Mehmet abi 100 ödedi", "Borcundan düşer"),
+    ornek("Mehmet abi cuma verecek", "Günü gelince hatırlatır"))
 }
 
 // ---------- kişinin hesabı ----------
 
-function hesapCiz(kisi, o) {
+function hesapCiz(kisi, o, bastanSona = false) {
   const yer = $("hesap")
   if (!kisi) {
-    yer.replaceChildren(el("div", { class: "bos-sayfa" }, d.kisiler.length ? "Hesabını görmek için soldan birini seç." : ""))
+    yer.replaceChildren(el("header", { class: "bant" }), el("div", { class: "bos-sayfa" }, el("img", { src: "/ikon/ikon.svg", alt: "", width: 64, height: 64 }), d.kisiler.length ? "Hesabını görmek için soldan birini seç." : "Yazdığın kişinin hesabı burada açılır."))
     return
   }
-  const kay = sirala(kayitlari(kisi.id))
-  const b = o.bakiye
+  const kay = sirala(kayitlari(kisi.id)), b = o.bakiye
+  let kalan = 0
+  const satirlar = kay.map((k) => { if (!k.cizildi) kalan += k.tur === "borc" ? k.tutar : -k.tutar; return kayitSatiri(k, kalan) })
+  if (!bastanSona) satirlar.reverse() // ekranda en yeni üstte, kâğıtta defter sırası
+  const is = (simge, ad, oz) => el(oz.href ? "a" : "button", { class: "is", type: oz.href ? null : "button", ...oz }, ikon(simge), ad)
   yer.replaceChildren(
-    el("header", { class: "hesap__bas" },
-      el("a", { href: "#", class: "geri" }, "Defter"),
-      el("button", { type: "button", class: "hesap__duzen", onclick: () => kisiPencere(kisi) }, "Düzenle"),
+    el("header", { class: "bant" },
+      el("div", { class: "bant__ust" }, el("a", { href: "#", class: "geri" }, ikon("geri"), "Defter"), el("button", { type: "button", class: "hesap__duzen", onclick: () => kisiPencere(kisi) }, ikon("kalem"), "Düzenle")),
       el("h2", {}, kisi.ad),
-      el("p", { class: "hesap__durum" }, b > 0 ? [el("b", {}, tl(b)), " borcu var"] : b < 0 ? [el("b", {}, tl(-b)), " alacağı var"] : "Hesabı kapalı"),
-      o.soz ? el("p", { class: `hesap__soz${o.soz.kalan <= 0 ? " gecti" : ""}` }, sozYaz(o.soz), o.soz.tutar ? `, ${tl(o.soz.tutar)}` : "", " ",
-        el("button", { type: "button", onclick: () => kaydet({ kisiler: [{ ...kisi, soz: null, degisti: Date.now() }] }) }, "Sözü kaldır")) : null,
+      el("p", { class: "hesap__durum" }, tutarBuyuk(Math.abs(b)), b > 0 ? "borcu var" : b < 0 ? "alacağı var" : kay.length ? "Hesabı kapalı" : "Henüz satırı yok"),
+      o.soz ? el("p", { class: `hesap__soz${o.soz.kalan <= 0 ? " gecti" : ""}` }, ikon("saat"), buyukBas(sozYaz(o.soz)), o.soz.tutar ? `, ${tl(o.soz.tutar)}` : "",
+        el("button", { type: "button", "aria-label": "Sözü kaldır", title: "Sözü kaldır", onclick: () => kaydet({ kisiler: [{ ...kisi, soz: null, degisti: Date.now() }] }) }, ikon("kapat"))) : null,
       el("div", { class: "hesap__is" },
-        el("a", { class: "dugme", href: whatsapp(kisi.telefon, hesapMesaji(d.ad, kisi, kay)), target: "_blank", rel: "noopener" }, "WhatsApp'tan hesabını gönder"),
-        b > 0 ? el("button", { type: "button", class: "dugme dugme--bos", onclick: () => { $("satir").value = "hesabı kapattı"; yorumla(); $("yaz").focus() } }, "Hepsini ödedi") : null,
-        el("button", { type: "button", class: "dugme dugme--bos", onclick: () => window.print() }, "Yazdır"))),
+        is("mesaj", "WhatsApp", { href: whatsapp(kisi.telefon, hesapMesaji(d.ad, kisi, kay)), target: "_blank", rel: "noopener", "aria-label": "Hesabını WhatsApp'tan gönder" }),
+        b > 0 ? is("tamam", "Hepsini ödedi", { onclick: () => { $("satir").value = "hesabı kapattı"; yorumla(); $("yaz").focus() } }) : null,
+        is("yazici", "Yazdır", { onclick: () => { hesapCiz(kisi, o, true); window.print(); hesapCiz(kisi, o) } }))),
     el("div", { class: "hesap__kap" }, el("table", {},
-      el("thead", {}, el("tr", {}, el("th", { scope: "col" }, "Açıklama"), el("th", { scope: "col" }, "Aldı"), el("th", { scope: "col" }, "Verdi"))),
-      el("tbody", {}, kay.length ? kay.map((k) => kayitSatiri(k)) : el("tr", {}, el("td", { colspan: "3", class: "bilgi" }, "Henüz satır yok."))))))
+      el("thead", {}, el("tr", {}, el("th", { scope: "col" }, "Açıklama"), el("th", { scope: "col" }, "Aldı"), el("th", { scope: "col" }, "Verdi"), el("th", { scope: "col", class: "kalan" }, "Kalan"))),
+      el("tbody", {}, satirlar.length ? satirlar : el("tr", {}, el("td", { colspan: "4", class: "bilgi" }, "Aşağıya yazınca ilk satır buraya gelir."))))))
   for (const [sutun, tur] of [["--aldi", "borc"], ["--verdi", "odeme"]])
-    yer.lastElementChild.style.setProperty(sutun, genislik(kay.filter((k) => k.tur === tur).map((k) => yaz(k.tutar)), matchMedia("(min-width: 900px)").matches ? [120, 10.2, 28] : [78, 10.2, 18]))
-  if (yeniSatir) yer.querySelector(".yazildi")?.scrollIntoView({ block: "nearest" })
+    yer.lastElementChild.style.setProperty(sutun, genislik(kay.filter((k) => k.tur === tur).map((k) => yaz(k.tutar)), genis() ? [120, 10.6, 28] : tur === "borc" ? [84, 10.6, 14] : [96, 10.6, 34]))
 }
 
-function kayitSatiri(k) {
-  const ad = k.aciklama || (k.tur === "odeme" ? "ödeme" : "alışveriş")
+function kayitSatiri(k, kalan) {
+  const ad = k.aciklama || (k.tur === "odeme" ? "Ödeme" : "Alışveriş")
   return el("tr", { class: [k.cizildi && "cizik", yeniSatir?.id === k.id && "yazildi"].filter(Boolean).join(" ") || null },
     el("td", {}, el("button", { type: "button", onclick: () => kayitPencere(k), "aria-label": `${gunYaz(k.gun)}, ${ad}, ${tl(k.tutar)}${k.cizildi ? ", üstü çizili" : ""}` },
-      el("span", { class: "ne" }, ad), el("span", { class: "gun" }, gunKisa(k.gun)))),
+      el("span", { class: "ne" }, buyukBas(ad)), el("span", { class: "gun" }, gunYaz(k.gun)))),
     el("td", { class: "sayi" }, k.tur === "borc" ? yaz(k.tutar) : ""),
-    el("td", { class: "sayi" }, k.tur === "odeme" ? yaz(k.tutar) : ""))
+    el("td", { class: "sayi sayi--odeme" }, k.tur === "odeme" ? yaz(k.tutar) : ""),
+    el("td", { class: "kalan" }, k.cizildi ? "" : kalanYaz(kalan)))
 }
 
 // ---------- kalem: tek satır ----------
@@ -202,13 +204,13 @@ function yorumla() {
     : s.supheli ? `${yaz(s.tutar)} lira olarak yazılacak. Adetse sonuna tutarı ekle.`
     : s.fazlaSayi ? `Birden çok sayı var, ${tl(s.tutar)} yazılacak.` : ""
 
+  const tur = (t, m) => el("button", { type: "button", "aria-pressed": String(s.tur === t), onclick: () => { secim.tur = t; yorumla() } }, m)
   kutu.replaceChildren(
     el("div", { class: "onizleme__satir" },
       el("span", { class: `ad${s.kisi || (s.yeniAd && !s.adaylar.length) ? "" : " eksik"}` }, ad, !s.kisi && s.yeniAd && !s.adaylar.length ? el("i", {}, "yeni") : null),
-      el("span", { class: "alt" }, ne),
-      s.tur === "soz" ? el("span", { class: "tutar" }, s.soz.tutar ? yaz(s.soz.tutar) : "söz")
-        : el("button", { type: "button", class: "tutar tur", title: "Borç ile ödeme arasında değiştir", "aria-label": `${s.tutar ? tl(s.tutar) : "tutar yok"}, ${s.tur === "odeme" ? "ödeme" : "borç"}. Değiştirmek için dokun`,
-          onclick: () => { secim.tur = s.tur === "odeme" ? "borc" : "odeme"; yorumla() } }, s.tutar ? yaz(s.tutar) : "?", el("small", {}, s.tur === "odeme" ? "verdi" : "aldı"))),
+      el("span", { class: "alt" }, buyukBas(ne)),
+      el("span", { class: `tutar${s.tutar || s.soz?.tutar ? "" : " sonuk"}` }, s.tur === "soz" ? (s.soz.tutar ? tl(s.soz.tutar) : "Söz") : s.tutar ? tl(s.tutar) : "Tutar?")),
+    s.tur === "soz" ? "" : el("div", { class: "tur", role: "group", "aria-label": "Borç mu ödeme mi" }, tur("borc", "Aldı"), tur("odeme", "Verdi")),
     kimler.length ? el("div", { class: "kimler", role: "group", "aria-label": "Kişiyi seç" }, kimler) : "",
     ipucu ? el("p", { class: "ipucu" }, ipucu) : "")
   kutu.classList.toggle("tamam", !eks)
@@ -240,6 +242,7 @@ $("kalem").addEventListener("submit", async (e) => {
   yeniSatir = { id: kayit?.id, kisi: kisi.id }
   const yazi = $("satir").value
   $("satir").value = ""
+  $("ara").value = ""
   secim = {}
   const oldu = await kaydet({ kisiler: kisiDegisti ? [kisi] : [], kayitlar: kayit ? [kayit] : [] })
   $("yaz").disabled = false
@@ -299,9 +302,9 @@ function pencere(baslik, icerik, dugmeler, yazdir = true) {
   $("haber").hidden = true // eski "Geri al" başka işin üstüne kalmasın
   p.replaceChildren(el("form", { method: "dialog" }, el("h2", {}, baslik), ...icerik,
     el("div", { class: "pencere__alt" }, dugmeler.map(([ad, is, sinif = "dugme"], i) => el("button", { type: i ? "button" : "submit", class: sinif, "data-i": i }, ad)),
-      el("button", { type: "button", class: "dugme dugme--bos", onclick: () => p.close() }, "Vazgeç"))))
+      el("button", { type: "button", class: "dugme dugme--bos", onclick: () => p.close() }, dugmeler.length ? "Vazgeç" : "Kapat"))))
   const calis = async (i) => { if ((await dugmeler[i][1]()) !== false) p.close() }
-  p.firstChild.addEventListener("submit", (e) => { e.preventDefault(); calis(0) })
+  p.firstChild.addEventListener("submit", (e) => { e.preventDefault(); if (dugmeler.length) calis(0) })
   p.querySelectorAll("[data-i]").forEach((b) => +b.dataset.i && b.addEventListener("click", () => calis(+b.dataset.i)))
   if (!p.open) p.showModal()
   if (!yazdir) document.activeElement?.blur() // klavye boşuna açılmasın
@@ -338,38 +341,119 @@ const indir = (ad, yazi, tur) => {
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
 }
 
-async function yedekAl() {
-  const ad = `deftere-yaz-${gunu(new Date())}.json`, yazi = yedekYaz(d)
+function yedekAl() {
+  if (!sifreVar()) return yedekVer(null)
+  pencere("Yedek al", [
+    alan("Parola", { type: "password", autocomplete: "new-password", maxlength: 100, placeholder: "İstersen boş bırak" }),
+    el("p", { class: "not" }, "Parola koyarsan dosyayı yalnız parolayı bilen açar. Parolayı unutursan o yedek bir daha açılmaz, biz de açamayız.")],
+  [["Yedek al", () => { const p = $("pencere").querySelector("input").value; return p && p.length < 6 ? hataYaz("Parola en az 6 karakter olsun ya da boş bırak.") : yedekVer(p) }]], false)
+}
+
+async function yedekVer(parola) {
+  const ad = `deftere-yaz-${gunu(new Date())}.json`, yazi = parola ? await sifrele(yedekYaz(d), parola) : yedekYaz(d)
   const dosya = new File([yazi], ad, { type: "application/json" })
   if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [dosya] })) {
     try { await navigator.share({ files: [dosya], title: "Defterin yedeği" }) } catch (h) { if (h.name === "AbortError") return false; indir(ad, yazi, "application/json") }
   } else indir(ad, yazi, "application/json")
   await kaydet({ ayar: { yedek: Date.now() } })
-  haber("Yedek dosyası hazırlandı. Telefonun dışında bir yerde sakla.")
+  haber("Yedek hazır. Dosyayı telefonun dışında bir yerde sakla.")
 }
 
 async function yedekYukle(dosya) {
   try {
-    const gelen = yedekOku(await dosya.text())
-    const s = birlestir(d, gelen)
-    const yeni = s.kayitlar.length - d.kayitlar.length
-    if (await kaydet({ kisiler: s.kisiler, kayitlar: s.kayitlar, ayar: d.ad ? {} : { ad: gelen.ad } })) haber(yeni ? `Yedekten ${yeni} satır eklendi.` : "Yedekteki her şey zaten defterde.")
-    $("pencere").close()
+    const yazi = await dosya.text(), kutu = sifreliMi(yazi)
+    if (!kutu) return await yedekEkle(yazi)
+    if (!sifreVar()) return hataYaz("Parolalı yedek yalnız https ile açılan adreste yüklenir.")
+    pencere("Yedeğin parolası", [alan("Parola", { type: "password", autocomplete: "off", maxlength: 100 })],
+      [["Yükle", async () => { try { await yedekEkle(await sifreCoz(kutu, $("pencere").querySelector("input").value)) } catch (h) { return hataYaz(h.message) } }]])
   } catch (h) { hataYaz(h.message) }
 }
 
+async function yedekEkle(yazi) {
+  const gelen = yedekOku(yazi), s = birlestir(d, gelen)
+  const yeni = s.kayitlar.length - d.kayitlar.length
+  if (await kaydet({ kisiler: s.kisiler, kayitlar: s.kayitlar, ayar: d.ad ? {} : { ad: gelen.ad } })) haber(yeni ? `Yedekten ${yeni} satır eklendi.` : "Yedekteki her şey zaten defterde.")
+  $("pencere").close()
+}
+
+const adPencere = () => pencere("Dükkânın adı", [alan("Adı", { value: d.ad, maxlength: 40, placeholder: "Ali Market" }), el("p", { class: "not" }, "WhatsApp'tan gönderdiğin hesapta bu ad yazar.")],
+  [["Kaydet", () => kaydet({ ayar: { ad: $("pencere").querySelector("input").value.trim() } })]])
+
 function ayarPencere() {
   const dosya = el("input", { type: "file", accept: ".json,application/json", hidden: true, onchange: (e) => e.target.files[0] && yedekYukle(e.target.files[0]) })
-  const satir = (ad, not, is) => el("li", {}, el("button", { type: "button", onclick: is }, el("b", {}, ad), el("span", {}, not)))
-  pencere("Defter", [
-    alan("Dükkânın adı", { value: d.ad, maxlength: 40, placeholder: "Ali Market" }),
+  const ic = (simge, ad, not) => [ikon(simge), el("span", {}, el("b", {}, ad), not), ikon("ileri")]
+  const satir = (simge, ad, not, is) => el("li", {}, el("button", { type: "button", onclick: is }, ic(simge, ad, not)))
+  pencere("Ayarlar", [
     el("ul", { class: "isler" },
-      satir("Yedek al", d.yedek ? `Son yedek ${gunYaz(gunu(new Date(d.yedek)))}` : "Hiç yedek alınmadı", yedekAl),
-      satir("Yedekten yükle", "Defterdekilerle birleştirir, hiçbir şeyi silmez", () => dosya.click()),
-      satir("Excel'e aktar", "Bütün satırlar, CSV dosyası", () => indir(`defter-${gunu(new Date())}.csv`, csv(d.kisiler, d.kayitlar), "text/csv;charset=utf-8"))),
-    dosya, el("p", { class: "not" }, "Defter yalnız bu telefonda durur, hiçbir yere gönderilmez. Telefon bozulursa ya da tarayıcı verisi silinirse defter de gider; arada yedek al.")],
-    [["Kaydet", () => kaydet({ ayar: { ad: $("pencere").querySelector("input").value.trim() } })]], false)
+      satir("dukkan", "Dükkânın adı", d.ad || "Yazılmadı", adPencere),
+      sifreVar() ? satir("kilit", "Şifre", d.kilit ? "Açık, defter açılırken sorulur" : "Kapalı, telefonu alan defteri görür", kilitAyari) : null,
+      satir("yedek", "Yedek al", d.yedek ? `Son yedek ${gunYaz(gunu(new Date(d.yedek)))}` : "Hiç yedek alınmadı", yedekAl),
+      satir("yukle", "Yedekten yükle", "Eldeki defterle birleştirir, satır silmez", () => dosya.click()),
+      satir("tablo", "Excel'e aktar", "Bütün satırlar, CSV dosyası", () => indir(`defter-${gunu(new Date())}.csv`, csv(d.kisiler, d.kayitlar), "text/csv;charset=utf-8")),
+      el("li", {}, el("a", { href: "/gizlilik" }, ic("bilgi", "Gizlilik", "Defterin nerede durduğu")))),
+    dosya, el("p", { class: "not" }, "Defter yalnız bu cihazda durur. Telefon bozulursa defter de gider, arada yedek al.")],
+  [], false)
 }
+
+// ---------- kilit ----------
+
+function kilitAyari() {
+  $("pencere").close()
+  const bitir = async (kilit, m) => { if (await kaydet({ ayar: { kilit } })) haber(m) }
+  const yeni = () => {
+    let ilk = null
+    const bas = "Yeni şifre", alt = "Defter açılırken sorulacak dört hane"
+    sifreSor({ baslik: bas, alt, vazgec: () => {}, dene: async (pin) => {
+      if (!ilk) { ilk = pin; return { baslik: "Bir kez daha yaz", alt: "Aynı dört hane" } }
+      if (pin !== ilk) { ilk = null; return { baslik: bas, alt: "İkisi aynı değildi. Baştan yaz." } }
+      await bitir(await kilitYap(pin), "Şifre konuldu. Unutursan defter ancak yedekten döner.")
+      return true
+    } })
+  }
+  if (!d.kilit) return yeni()
+  sifreSor({ baslik: "Şimdiki şifren", alt: "Kapatmak ya da değiştirmek için", sayac: true, vazgec: () => {}, dene: async (pin) => {
+    if (!(await kilitUyar(pin, d.kilit))) return "Şifre yanlış."
+    setTimeout(() => pencere("Şifre", [el("p", { class: "not" }, "Şifre açıkken defter her açılışta ve bir dakikadan uzun arka planda kalınca sorar.")],
+      [["Değiştir", () => { setTimeout(yeni) }], ["Kapat", () => bitir(null, "Şifre kapatıldı."), "dugme dugme--tehlike"]]))
+    return true
+  } })
+}
+
+function kilitle() {
+  kilitli = true
+  $("pencere").close()
+  $("haber").hidden = true
+  for (const x of ["dukkan", "toplam", "kisiler", "hesap"]) $(x).replaceChildren()
+  document.title = "Deftere Yaz"
+  sifreSor({ baslik: "Şifreni yaz", sayac: true, unuttum: sifreUnutuldu, dene: async (pin) => {
+    if (!(await kilitUyar(pin, d.kilit))) return "Şifre yanlış."
+    kilitli = false
+    ciz()
+    return true
+  } })
+}
+
+function sifreUnutuldu(kapat) {
+  pencere("Şifremi unuttum", [
+    el("p", {}, "Şifre yalnız bu cihazda durur, başka yerden açılamaz. Tek yol defteri silip yedekten yüklemek."),
+    el("p", { class: "not" }, "Yedeğin yoksa silme: defterdeki her şey gider."),
+    alan("Silmek için SİL yaz", { autocomplete: "off", maxlength: 5 })],
+  [["Defteri sil", async () => {
+    if (duz($("pencere").querySelector("input").value.trim()) !== "sil") return hataYaz("Kutuya SİL yazmadan silinmez.")
+    await depo.sifirla()
+    d = await depo.oku()
+    kilitli = false
+    hataSil(); kapat(); ciz()
+    haber("Defter silindi. Yedeğini ayarlardan yükleyebilirsin.")
+  }, "dugme dugme--tehlike"]])
+}
+
+let gizlendi = 0
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { gizlendi = Date.now(); return }
+  if (d.kilit && !kilitli && Date.now() - gizlendi > 60_000) return kilitle()
+  if (d.kisiler.length) ciz() // gün dönmüş olabilir
+})
 
 // iPhone, ana ekrana eklenmeyen sitenin verisini 7 gün açılmazsa siler; ana ekrandaki uygulamanın defteri de ayrıdır.
 // Bu yüzden uyarı ilk satırdan önce çıkar. Android'de tarayıcının kendi kurma penceresi açılır.
@@ -381,41 +465,41 @@ addEventListener("appinstalled", () => { kur = null; seritler() })
 
 function seritler() {
   document.querySelectorAll(".serit").forEach((s) => s.remove())
-  const koy = (...ic) => $("sirala").after(el("p", { class: "serit" }, ...ic))
+  const koy = (yazi, ad, is, simge = "bilgi") => $("liste").firstElementChild.after(el("div", { class: "serit" }, ikon(simge), el("span", {}, yazi), ad ? el("button", { type: "button", onclick: is }, ad) : null))
   if (!kurulu() && iphone) {
-    koy(d.kayitlar.length ? "iPhone bu defteri 7 gün açmazsan silebilir. Yedek al, Paylaş düğmesinden “Ana Ekrana Ekle”yi seç, oradan açıp yedeği yükle. " : "Önce Paylaş düğmesinden “Ana Ekrana Ekle”yi seç ve defteri oradan aç. Yoksa iPhone 7 gün açılmayan defteri silebilir.",
-      d.kayitlar.length ? el("button", { type: "button", onclick: yedekAl }, "Yedek al") : "")
+    if (d.kayitlar.length) koy("iPhone bu defteri 7 gün açmazsan silebilir. Yedek al, Paylaş'tan “Ana Ekrana Ekle”yi seç, oradan açıp yedeği yükle.", "Yedek al", yedekAl)
+    else koy("Önce Paylaş düğmesinden “Ana Ekrana Ekle”yi seç ve defteri oradan aç. Yoksa iPhone 7 gün açılmayan defteri silebilir.")
     return
   }
-  if (kur && d.kayitlar.length) koy("İnternetsiz de açılması için telefona kur. ", el("button", { type: "button", onclick: async () => { const k = kur; kur = null; await k.prompt(); seritler() } }, "Kur"))
+  if (kur && d.kayitlar.length) return koy("Defteri telefona kur, internetsiz de açılsın.", "Kur", async () => { const k = kur; kur = null; await k.prompt(); seritler() }, "yedek")
   const son = d.yedek ?? Math.min(...d.kayitlar.map((k) => k.yazildi))
   const yeni = d.kayitlar.filter((k) => k.yazildi > (d.yedek ?? 0)).length
   if (yeni < 10 || Date.now() - son < 7 * 86_400_000) return
-  koy(`${Math.floor((Date.now() - son) / 86_400_000)} gündür yedek yok. `, el("button", { type: "button", onclick: yedekAl }, "Yedek al"))
+  koy(`${Math.floor((Date.now() - son) / 86_400_000)} gündür yedek almadın.`, "Yedek al", yedekAl, "yedek")
 }
 
 // ---------- başlangıç ----------
 
-$("dukkan").addEventListener("click", () => { ayarPencere(); $("pencere").querySelector("input").focus() })
+$("dukkan").addEventListener("click", adPencere)
 $("ayar-ac").addEventListener("click", ayarPencere)
 $("sira").addEventListener("change", (e) => { sira = e.target.value; localStorage.setItem("sira", sira); ciz() })
-$("uyari").addEventListener("click", () => {
-  const ilk = hesapla(d.kisiler, d.kayitlar).filter((o) => o.soz && o.soz.kalan <= 0).sort((a, b) => a.soz.kalan - b.soz.kalan)[0]
-  if (ilk) location.hash = `kisi=${ilk.kisi.id}`
-})
-addEventListener("hashchange", () => { $("haber").hidden = true; $("satir").value = ""; secim = {}; ciz(); if (!matchMedia("(min-width: 900px)").matches) $("hesap").scrollTop = 0 })
-document.addEventListener("visibilitychange", () => { if (!document.hidden && d.kisiler.length) ciz() }) // gün dönmüş olabilir
+$("ara").addEventListener("input", () => { listeCiz(hesapla(d.kisiler, d.kayitlar).sort(SIRALAR[sira]), acikKisi()); $("liste").scrollTop = 0 })
+addEventListener("hashchange", () => { $("haber").hidden = true; $("satir").value = ""; secim = {}; ciz(); $("hesap").scrollTop = 0 })
 // iPhone'da klavye açılınca kalem satırı klavyenin üstünde kalsın.
-const boy = () => document.documentElement.style.setProperty("--boy", `${visualViewport.height}px`)
-if (window.visualViewport) { visualViewport.addEventListener("resize", boy); boy() }
+const boy = () => {
+  const k = document.documentElement.style
+  k.setProperty("--boy", `${visualViewport.height}px`)
+  k.setProperty("--klavye", `${Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop)}px`)
+}
+if (window.visualViewport) { visualViewport.addEventListener("resize", boy); visualViewport.addEventListener("scroll", boy); boy() }
 
 depo.degisince(async () => { d = await depo.oku(); ciz() })
 try {
   await depo.ac()
   d = await depo.oku()
-  ciz()
+  if (d.kilit) kilitle(); else ciz()
 } catch (h) {
   console.error(h)
   haber("Defter açılamadı. Gizli sekmedeysen normal sekmede aç.", { hata: true })
 }
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {})
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/defter/sw.js", { scope: "/defter/" }).catch(() => {})

@@ -17,10 +17,10 @@ export async function ac() {
 
 export async function oku() {
   const t = vt.transaction(["kisiler", "kayitlar", "ayar"])
-  const [kisiler, kayitlar, ad, yedek] = await Promise.all([
+  const [kisiler, kayitlar, ad, yedek, kilit] = await Promise.all([
     istek(t.objectStore("kisiler").getAll()), istek(t.objectStore("kayitlar").getAll()),
-    istek(t.objectStore("ayar").get("ad")), istek(t.objectStore("ayar").get("yedek"))])
-  return { kisiler, kayitlar, ad: ad ?? "", yedek: yedek ?? null }
+    istek(t.objectStore("ayar").get("ad")), istek(t.objectStore("ayar").get("yedek")), istek(t.objectStore("ayar").get("kilit"))])
+  return { kisiler, kayitlar, ad: ad ?? "", yedek: yedek ?? null, kilit: kilit ?? null }
 }
 
 // { kisiler: [], kayitlar: [], sil: [["kayitlar", id]], ayar: { ad } }
@@ -35,6 +35,13 @@ export function yaz({ kisiler = [], kayitlar = [], sil = [], ayar = {} }) {
     for (const [a, d] of Object.entries(ayar)) t.objectStore("ayar").put(d, a)
   })
 }
+
+export const sifirla = () => new Promise((ok, ret) => {
+  const yerler = ["kisiler", "kayitlar", "ayar"], t = vt.transaction(yerler, "readwrite")
+  t.oncomplete = () => { kanal?.postMessage("degisti"); ok() }
+  t.onerror = t.onabort = () => ret(t.error ?? new Error("Silinemedi"))
+  for (const y of yerler) t.objectStore(y).clear()
+})
 
 // Defter iki sekmede açıksa öbürü de yenilenir.
 const kanal = "BroadcastChannel" in globalThis ? new BroadcastChannel(AD) : null

@@ -1,0 +1,50 @@
+/* Uygulama ile tanıtım sayfasının ortak temeli: yazı tipi, renk, düğme. */
+@font-face { font-family: "Atkinson"; src: url("/font/AtkinsonHyperlegibleNext.woff2") format("woff2"); font-weight: 300 800; font-display: swap; }
+/* Atkinson'un sıfırı çizgilidir ve tutarda 8 ile karışır; rakamlar Figtree'den, ₺ Inter'den gelir (ilk ikisinde ₺ yok).
+   Üç dosyanın font-weight aralığı aynı kalmalı, yoksa Chromium harfleri yüklemez. */
+@font-face { font-family: "Atkinson"; src: url("/font/Figtree.woff2") format("woff2"); font-weight: 300 800; font-display: swap; unicode-range: U+2C, U+2E, U+30-39, U+2212; }
+@font-face { font-family: "Atkinson"; src: url("/font/InterTL.woff2") format("woff2"); font-weight: 300 800; font-display: swap; unicode-range: U+20BA; }
+
+:root {
+  color-scheme: light;
+  --kapak: #103a2a;
+  --kapak-acik: #1a5039;
+  --kagit: #ffffff;
+  --zemin: #f1f7f3;
+  --cizgi: #dbe8e0;
+  --cift: #82b89a;
+  --murekkep: #10231a;
+  --soluk: #4f6558;
+  --yesil: #0b6a43;
+  --uzeri: #bfdccc; /* koyu yeşil üstünde ikincil yazı */
+  --gecti: #b3261e;
+  --kose: 12px;
+}
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { color: var(--murekkep); font: 17px/1.45 "Atkinson", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; color: inherit; }
+button { padding: 0; border: 0; background: none; text-align: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+a { color: inherit; -webkit-tap-highlight-color: transparent; }
+ol, ul { padding: 0; list-style: none; }
+:focus-visible { outline: 3px solid var(--yesil); outline-offset: 2px; }
+
+.ikon { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+.dugme {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 50px; padding: 0 20px; border-radius: var(--kose);
+  background: var(--yesil); color: #fff; font-weight: 650; text-decoration: none;
+}
+.dugme:active { background: var(--kapak); }
+.dugme--bos { background: var(--zemin); color: var(--yesil); }
+.dugme--bos:active { background: var(--cizgi); }
+.dugme--tehlike { background: #fdf0ef; color: var(--gecti); }
+.dugme--tehlike:active { background: #f8dcda; }
+@media (hover: hover) {
+  .dugme:hover { background: var(--kapak-acik); }
+  .dugme--bos:hover { background: var(--cizgi); }
+  .dugme--tehlike:hover { background: #f8dcda; }
+}
