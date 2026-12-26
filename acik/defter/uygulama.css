@@ -211,7 +211,7 @@ dialog input:focus { background: #fff; box-shadow: inset 0 0 0 2.5px var(--yesil
   .hesap__duzen { grid-area: 1 / 3; justify-self: end; }
   .bant h2 { grid-area: 1 / 1; align-self: center; margin: 0; font-size: 23px; }
   .hesap__durum { grid-area: 2 / 1 / 3 / 3; margin-top: 8px; }
-  .hesap__soz { grid-area: 1 / 2; place-self: center start; margin: 0 0 0 18px; }
+  .hesap__soz { grid-area: 1 / 2 / 2 / 4; place-self: center start; margin: 0 120px 0 18px; white-space: nowrap; }
   .hesap__is { grid-area: 2 / 3; align-self: end; grid-auto-columns: 116px; margin: 0; }
   .hesap__kap { --kalan: 140px; }
   .kalan { display: table-cell; padding-right: 40px; }
